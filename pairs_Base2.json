@@ -1,0 +1,90 @@
+[
+  {
+    "token0": "0x4200000000000000000000000000000000000006",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "WETH",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "aerodrome_v3_pair": "0x4A7af46bC8aBc00048c6c7920a1488DAF568366c"
+  },
+  {
+    "token0": "0x4200000000000000000000000000000000000006",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "WETH",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "aerodrome_v3_pair": "0xdbc6998296caA1652A810dc8D3BaF4A8294330f1"
+  },
+  {
+    "token0": "0x4200000000000000000000000000000000000006",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "WETH",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "aerodrome_v3_pair": "0xb2cc224c1c9feE385f8ad6a55b4d94E92359DC59"
+  },
+  {
+    "token0": "0x4200000000000000000000000000000000000006",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "WETH",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "aerodrome_v3_pair": "0x3FE04A59Ebd38cF06080a6F60a98D124eb59392A"
+  },
+  {
+    "token0": "0x4200000000000000000000000000000000000006",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "WETH",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "uniswap_v3_pair": "0xb4CB800910B228ED3d0834cF79D697127BBB00e5"
+  },
+  {
+    "token0": "0x4200000000000000000000000000000000000006",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "WETH",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "uniswap_v3_pair": "0xd0b53D9277642d899DF5C87A3966A349A798F224"
+  },
+  {
+    "token0": "0x4200000000000000000000000000000000000006",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "WETH",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "uniswap_v3_pair": "0x6c561B446416E1A00E8E93E221854d6eA4171372"
+  },
+  {
+    "token0": "0x4200000000000000000000000000000000000006",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "WETH",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "uniswap_v3_pair": "0x0b1C2DCbBfA744ebD3fC17fF1A96A1E1Eb4B2d69"
+  },
+  {
+    "token0": "0x4200000000000000000000000000000000000006",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "WETH",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "pancakeswap_v3_pair": "0x72AB388E2E2F6FaceF59E3C3FA2C4E29011c2D38"
+  },
+  {
+    "token0": "0x4200000000000000000000000000000000000006",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "WETH",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "aerodrome_v2_pair": "0xcDAC0d6c6C59727a65F871236188350531885C43"
+  },
+  {
+    "token0": "0x4200000000000000000000000000000000000006",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "WETH",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "uniswap_v2_pair": "0x88A43bbDF9D098eEC7bCEda4e2494615dfD9bB9C"
+  }
+]

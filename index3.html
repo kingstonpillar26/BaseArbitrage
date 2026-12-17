@@ -1,0 +1,1927 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arb Scanner Dashboard - Base Mainnet</title>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #070707;
+      color: #e5e5e5;
+      font-family: 'Inter','Segoe UI',sans-serif;
+      padding: 20px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #1a1a1a;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(135deg,#00ff88,#00cc6a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #000;
+      font-size: 18px;
+    }
+
+    .brand h1 { font-size: 20px; color: #00ff88; }
+    .brand p { font-size: 11px; color: #666; }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .search-box input {
+      background: #111;
+      border: 1px solid #222;
+      color: #eee;
+      padding: 8px 12px;
+      border-radius: 8px;
+      width: 220px;
+      outline: none;
+      font-size: 12px;
+    }
+
+    .search-box input:focus { border-color: #00ff88; }
+
+    .status-wrap { text-align: right; }
+    .status { font-size: 12px; }
+    .connected { color: #00ff88; }
+    .updated { font-size: 11px; color: #555; margin-top: 4px; }
+
+    .stats-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .stat-card {
+      background: #0f0f0f;
+      border: 1px solid #1a1a1a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-width: 140px;
+    }
+
+    .stat-card h3 {
+      font-size: 10px;
+      color: #888;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .stat-card .val {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+      font-family: 'Consolas',monospace;
+    }
+
+    .stat-card .sub {
+      font-size: 10px;
+      color: #555;
+      margin-top: 3px;
+    }
+
+    .stat-card.e1 { border-left: 2px solid #00ff88; }
+    .stat-card.e2 { border-left: 2px solid #00aaff; }
+    .stat-card.comb { border-left: 2px solid #ffaa00; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      max-width: 1600px;
+      margin: 0 auto 20px;
+    }
+
+    .panel {
+      background: #0f0f0f;
+      border: 1px solid #1a1a1a;
+      border-radius: 12px;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .panel-header {
+      background: #131313;
+      padding: 14px 16px;
+      border-bottom: 1px solid #1a1a1a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .panel-header h2 {
+      font-size: 14px;
+      color: #00ff88;
+      letter-spacing: 0.5px;
+    }
+
+    .panel-header h2.e2 { color: #00aaff; }
+
+    .count {
+      font-size: 12px;
+      color: #777;
+      background: #1a1a1a;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .swap-info {
+      font-size: 10px;
+      color: #555;
+      display: flex;
+      gap: 10px;
+    }
+
+    .swap-info b { color: #aaa; }
+
+    .table-wrap {
+      max-height: 65vh;
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 500px;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      background: #0f0f0f;
+      z-index: 2;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      color: #888;
+      font-weight: 500;
+      border-bottom: 1px solid #1a1a1a;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #151515;
+      vertical-align: middle;
+    }
+
+    tr:hover { background: #141414; }
+
+    .dex {
+      background: #1a1a1a;
+      padding: 3px 7px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #ccc;
+    }
+
+    .pair { font-weight: 600; }
+
+    .price {
+      color: #00ff88;
+      font-weight: 700;
+      font-family: 'Consolas',monospace;
+      transition: 0.2s;
+    }
+
+    .price.up {
+      color: #00ff88;
+      text-shadow: 0 0 8px #00ff88;
+    }
+
+    .price.down {
+      color: #ff4d4d;
+      text-shadow: 0 0 8px #ff4d4d;
+    }
+
+    .addr {
+      color: #555;
+      font-size: 10px;
+      font-family: 'Consolas',monospace;
+    }
+
+    .time {
+      font-size: 10px;
+      font-family: 'Consolas',monospace;
+    }
+
+    .time.fresh { color: #00ff88; }
+    .time.stale { color: #ffaa00; }
+    .time.old { color: #ff4d4d; }
+
+    .no-results {
+      text-align: center;
+      padding: 20px;
+      color: #555;
+      font-size: 12px;
+    }
+
+    /* =====================================================
+       LATEST INDIVIDUAL SWAP LOG
+    ===================================================== */
+
+    .latest-log-panel {
+      margin-bottom: 20px;
+    }
+
+    .latest-log-content {
+      padding: 16px;
+      min-height: 105px;
+    }
+
+    .latest-log-empty {
+      color: #555;
+      font-size: 12px;
+      text-align: center;
+      padding: 25px 10px;
+    }
+
+    .latest-log-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap: 12px;
+    }
+
+    .log-field {
+      background: #141414;
+      border: 1px solid #202020;
+      border-radius: 8px;
+      padding: 10px;
+      min-width: 0;
+    }
+
+    .log-field span {
+      display: block;
+      color: #666;
+      font-size: 9px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      letter-spacing: .5px;
+    }
+
+    .log-field strong {
+      display: block;
+      color: #ddd;
+      font-size: 11px;
+      overflow-wrap: anywhere;
+      font-family: 'Consolas',monospace;
+    }
+
+    .log-engine-1 { color: #00ff88 !important; }
+    .log-engine-2 { color: #00aaff !important; }
+
+    .log-details {
+      margin-top: 12px;
+      padding: 12px;
+      background: #0b0b0b;
+      border: 1px solid #1b1b1b;
+      border-radius: 8px;
+      font-size: 11px;
+      color: #999;
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+
+    .log-details b { color: #ccc; }
+
+    .log-tx {
+      color: #00ff88;
+      text-decoration: none;
+      font-family: 'Consolas',monospace;
+    }
+
+    .log-tx:hover { text-decoration: underline; }
+
+    /* =====================================================
+       RECENT SWAP HISTORY
+    ===================================================== */
+
+    .history-panel { margin-bottom: 20px; }
+
+    .history-status {
+      font-size: 10px;
+      color: #666;
+    }
+
+    .history-status.live { color: #00ff88; }
+
+    .history-table-wrap {
+      max-height: 420px;
+      overflow: auto;
+    }
+
+    .history-table {
+      min-width: 900px;
+      font-size: 11px;
+    }
+
+    .history-table th {
+      background: #101010;
+      position: sticky;
+      top: 0;
+    }
+
+    .history-engine {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .history-engine.e1 { color: #00ff88; }
+    .history-engine.e2 { color: #00aaff; }
+
+    .history-event {
+      color: #ddd;
+      font-weight: 600;
+    }
+
+    .history-pool {
+      color: #777;
+      font-family: 'Consolas',monospace;
+      font-size: 10px;
+    }
+
+    .history-block {
+      color: #aaa;
+      font-family: 'Consolas',monospace;
+    }
+
+    .history-time {
+      color: #777;
+      white-space: nowrap;
+      font-family: 'Consolas',monospace;
+      font-size: 10px;
+    }
+
+    .history-details {
+      color: #888;
+      max-width: 280px;
+      overflow-wrap: anywhere;
+    }
+
+    .history-tx {
+      color: #00ff88;
+      text-decoration: none;
+      font-family: 'Consolas',monospace;
+      font-size: 10px;
+    }
+
+    .history-tx:hover { text-decoration: underline; }
+
+    .history-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-top: 1px solid #1a1a1a;
+      color: #555;
+      font-size: 10px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #00ff88;
+      color: #000;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+      z-index: 99;
+    }
+
+    @media(max-width: 1100px) {
+      .grid { grid-template-columns: 1fr; }
+      .latest-log-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+
+    @media(max-width: 600px) {
+      body { padding: 10px; }
+      .latest-log-grid { grid-template-columns: 1fr 1fr; }
+      .search-box input { width: 170px; }
+      .stat-card { flex: 1 1 140px; }
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- =====================================================
+       HEADER
+  ====================================================== -->
+
+  <header>
+
+    <div class="brand">
+      <div class="logo">A</div>
+
+      <div>
+        <h1>Arb Scanner</h1>
+        <p>Live Pool Price Monitor - 2 Engines Separate - USDC Base</p>
+      </div>
+    </div>
+
+    <div class="header-right">
+
+      <div class="search-box">
+        <input
+          type="text"
+          id="search"
+          placeholder="Search: USDC, WETH, DAI..."
+        >
+      </div>
+
+      <div class="status-wrap">
+        <div class="status" id="status">Connecting...</div>
+        <div class="updated" id="updated">Last update: --</div>
+      </div>
+
+    </div>
+
+  </header>
+
+  <!-- =====================================================
+       SWAP STATISTICS
+  ====================================================== -->
+
+  <div class="stats-bar" id="statsBar">
+
+    <div class="stat-card e1">
+      <h3>Engine 1 Today</h3>
+      <div class="val" id="e1Today">0</div>
+      <div class="sub" id="e1Sub">0 blocks | last: 0</div>
+    </div>
+
+    <div class="stat-card e2">
+      <h3>Engine 2 Today</h3>
+      <div class="val" id="e2Today">0</div>
+      <div class="sub" id="e2Sub">0 blocks | last: 0</div>
+    </div>
+
+    <div class="stat-card comb">
+      <h3>Combined Today</h3>
+      <div class="val" id="combToday">0</div>
+      <div class="sub" id="combSub">Ever: 0</div>
+    </div>
+
+    <div class="stat-card">
+      <h3>Current Date</h3>
+      <div class="val" id="currDate" style="font-size:13px">--</div>
+      <div class="sub" id="resetInfo">Resets 00:00 UTC</div>
+    </div>
+
+  </div>
+
+  <!-- =====================================================
+       ENGINE 1 + ENGINE 2 POOL DASHBOARD
+  ====================================================== -->
+
+  <div class="grid">
+
+    <!-- ENGINE 1 -->
+
+    <div class="panel">
+
+      <div class="panel-header">
+
+        <h2>Engine 1 - USDC</h2>
+
+        <div style="display:flex;gap:8px;align-items:center">
+
+          <div class="swap-info">
+            <span>Block <b id="e1Block">-</b></span>
+            <span>Last <b id="e1Last">0</b></span>
+          </div>
+
+          <div class="count" id="count1">0 pools</div>
+
+        </div>
+
+      </div>
+
+      <div class="table-wrap">
+
+        <table id="table1">
+
+          <thead>
+            <tr>
+              <th>DEX</th>
+              <th>Pair</th>
+              <th>Price USDC</th>
+              <th>Updated</th>
+              <th>Pool</th>
+            </tr>
+          </thead>
+
+          <tbody></tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+    <!-- ENGINE 2 -->
+
+    <div class="panel">
+
+      <div class="panel-header">
+
+        <h2 class="e2">Engine 2 - USDC</h2>
+
+        <div style="display:flex;gap:8px;align-items:center">
+
+          <div class="swap-info">
+            <span>Block <b id="e2Block">-</b></span>
+            <span>Last <b id="e2Last">0</b></span>
+          </div>
+
+          <div class="count" id="count2">0 pools</div>
+
+        </div>
+
+      </div>
+
+      <div class="table-wrap">
+
+        <table id="table2">
+
+          <thead>
+            <tr>
+              <th>DEX</th>
+              <th>Pair</th>
+              <th>Price USDC</th>
+              <th>Updated</th>
+              <th>Pool</th>
+            </tr>
+          </thead>
+
+          <tbody></tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- =====================================================
+       LATEST INDIVIDUAL SWAP LOG
+  ====================================================== -->
+
+  <div class="panel latest-log-panel">
+
+    <div class="panel-header">
+
+      <h2>Latest Individual Swap Log</h2>
+
+      <div class="history-status" id="latestLogStatus">
+        Waiting for individual swap events...
+      </div>
+
+    </div>
+
+    <div class="latest-log-content" id="latestSwapLog">
+
+      <div class="latest-log-empty">
+        No individual swap log received yet.
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- =====================================================
+       RECENT SWAP HISTORY
+  ====================================================== -->
+
+  <div class="panel history-panel">
+
+    <div class="panel-header">
+
+      <h2>Recent Swap History</h2>
+
+      <div style="display:flex;gap:10px;align-items:center">
+
+        <div class="history-status" id="historyStatus">
+          Waiting for history...
+        </div>
+
+        <div class="count" id="historyCount">0 logs</div>
+
+      </div>
+
+    </div>
+
+    <div class="history-table-wrap">
+
+      <table class="history-table">
+
+        <thead>
+
+          <tr>
+            <th>Time</th>
+            <th>Engine</th>
+            <th>Event</th>
+            <th>Pool</th>
+            <th>Block</th>
+            <th>Transaction</th>
+            <th>Event Details</th>
+          </tr>
+
+        </thead>
+
+        <tbody id="historyBody">
+
+          <tr>
+            <td colspan="7" class="no-results">
+              Waiting for individual swap history...
+            </td>
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <div class="history-footer">
+
+      <span id="historyFooter">
+        Recent individual events
+      </span>
+
+      <span>
+        Maximum retained in dashboard: 200
+      </span>
+
+    </div>
+
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- =====================================================
+       JAVASCRIPT
+  ====================================================== -->
+
+  <script>
+
+  // =====================================================
+  // 1. WEBSOCKET CONNECTION
+  // =====================================================
+
+  const ws = new WebSocket(
+    `${location.protocol==='https:'?'wss':'ws'}://${location.host}`
+  );
+
+  const statusEl = document.getElementById('status');
+
+  const updatedEl = document.getElementById('updated');
+
+  const searchEl = document.getElementById('search');
+
+  // Existing engine pool data.
+  const allData = {
+    1: [],
+    2: []
+  };
+
+  const lastPrices = {
+    1: new Map(),
+    2: new Map()
+  };
+
+  // Individual swap history received from baseserver.js.
+  let recentSwapLogs = [];
+
+  const MAX_RECENT_SWAP_LOGS = 200;
+
+  const DISPLAY_SWAP_LOGS = 50;
+
+  let latestSwapLog = null;
+
+  // =====================================================
+  // 2. EXISTING DOM REFERENCES
+  // =====================================================
+
+  const els = {
+
+    e1Today: document.getElementById('e1Today'),
+    e1Sub: document.getElementById('e1Sub'),
+    e1Block: document.getElementById('e1Block'),
+    e1Last: document.getElementById('e1Last'),
+
+    e2Today: document.getElementById('e2Today'),
+    e2Sub: document.getElementById('e2Sub'),
+    e2Block: document.getElementById('e2Block'),
+    e2Last: document.getElementById('e2Last'),
+
+    combToday: document.getElementById('combToday'),
+    combSub: document.getElementById('combSub'),
+    currDate: document.getElementById('currDate'),
+
+    toast: document.getElementById('toast'),
+
+    latestSwapLog: document.getElementById('latestSwapLog'),
+
+    latestLogStatus: document.getElementById('latestLogStatus'),
+
+    historyBody: document.getElementById('historyBody'),
+
+    historyCount: document.getElementById('historyCount'),
+
+    historyStatus: document.getElementById('historyStatus'),
+
+    historyFooter: document.getElementById('historyFooter')
+
+  };
+
+  // =====================================================
+  // 3. GENERAL HELPERS
+  // =====================================================
+
+  function escapeHtml(value) {
+
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[char]);
+
+  }
+
+  function formatTime() {
+
+    return new Date().toLocaleTimeString(
+      'en-US',
+      { hour12: false }
+    );
+
+  }
+
+  function showToast(msg) {
+
+    els.toast.innerText = msg;
+
+    els.toast.style.display = 'block';
+
+    setTimeout(() => {
+      els.toast.style.display = 'none';
+    }, 3000);
+
+  }
+
+  function normalizeTimestamp(value) {
+
+    if (value == null || value === '') return 0;
+
+    if (typeof value === 'number') {
+
+      return value < 1e12
+        ? value * 1000
+        : value;
+
+    }
+
+    const numeric = Number(value);
+
+    if (Number.isFinite(numeric) && numeric > 0) {
+
+      return numeric < 1e12
+        ? numeric * 1000
+        : numeric;
+
+    }
+
+    const parsed = Date.parse(value);
+
+    return Number.isFinite(parsed) ? parsed : 0;
+
+  }
+
+  function timeAgo(ts) {
+
+    if (!ts) return '-';
+
+    const diff = Math.max(0, Date.now() - ts);
+
+    const s = Math.floor(diff / 1000);
+
+    if (s < 3) return 'just now';
+
+    if (s < 60) return `${s}s ago`;
+
+    const m = Math.floor(s / 60);
+
+    if (m < 60) return `${m}m ${s % 60}s ago`;
+
+    const h = Math.floor(m / 60);
+
+    return `${h}h ${m % 60}m ago`;
+
+  }
+
+  function shortenAddress(value) {
+
+    if (!value) return '-';
+
+    const address = String(value);
+
+    if (address.length <= 18) return address;
+
+    return `${address.slice(0, 8)}...${address.slice(-6)}`;
+
+  }
+
+  function normalizeEngineId(engineId) {
+
+    if (
+      engineId === 1 ||
+      engineId === '1' ||
+      engineId === 'engine1'
+    ) return 1;
+
+    if (
+      engineId === 2 ||
+      engineId === '2' ||
+      engineId === 'engine2'
+    ) return 2;
+
+    return 0;
+
+  }
+
+  function formatLogValue(value) {
+
+    if (typeof value === 'bigint') {
+      return value.toString();
+    }
+
+    if (value == null) return '-';
+
+    if (typeof value === 'object') {
+
+      try {
+        return JSON.stringify(value);
+      } catch {
+        return String(value);
+      }
+
+    }
+
+    const text = String(value);
+
+    if (/^0x[a-fA-F0-9]{40}$/.test(text)) {
+      return shortenAddress(text);
+    }
+
+    return text.length > 100
+      ? `${text.slice(0, 97)}...`
+      : text;
+
+  }
+
+  // =====================================================
+  // 4. EXISTING SWAP STATISTICS
+  // =====================================================
+
+  function updateSwapStats(stats, engineId) {
+
+    if (!stats) return;
+
+    const engine = normalizeEngineId(engineId);
+
+    if (!engine) return;
+
+    const e = String(engine);
+
+    const todayEl = document.getElementById(`e${e}Today`);
+
+    const subEl = document.getElementById(`e${e}Sub`);
+
+    const blockEl = document.getElementById(`e${e}Block`);
+
+    const lastEl = document.getElementById(`e${e}Last`);
+
+    if (todayEl) {
+      todayEl.innerText = stats.totalToday ?? 0;
+    }
+
+    if (subEl) {
+
+      subEl.innerText =
+        `${stats.blocksWithLogs || 0} blocks | ` +
+        `avg ${stats.avgPerBlock || 0}/blk | ` +
+        `ever ${stats.totalLogsEver || 0}`;
+
+    }
+
+    if (blockEl) {
+      blockEl.innerText = stats.lastBlockNumber || '-';
+    }
+
+    if (lastEl) {
+      lastEl.innerText = stats.logsLastBlock || 0;
+    }
+
+    if (stats.todayDate) {
+      els.currDate.innerText = stats.todayDate;
+    }
+
+  }
+
+  // =====================================================
+  // 5. EXISTING COMBINED STATISTICS
+  // =====================================================
+
+  function updateCombinedStats(combined) {
+
+    if (!combined) return;
+
+    els.combToday.innerText =
+      combined.combined?.totalToday ??
+      combined.totalToday ??
+      0;
+
+    els.combSub.innerText =
+      `Ever: ${combined.combined?.totalLogsEver ?? combined.totalLogsEver ?? 0} | ` +
+      `E1:${combined.engine1?.totalToday || 0} ` +
+      `E2:${combined.engine2?.totalToday || 0}`;
+
+    if (combined.combined?.todayDate) {
+      els.currDate.innerText = combined.combined.todayDate;
+    }
+
+    if (combined.engine1) {
+      updateSwapStats(combined.engine1, 'engine1');
+    }
+
+    if (combined.engine2) {
+      updateSwapStats(combined.engine2, 'engine2');
+    }
+
+  }
+
+  // =====================================================
+  // 6. EXISTING POOL RENDERING
+  // =====================================================
+
+  function render(engine) {
+
+    const tbody = document.querySelector(
+      `#table${engine} tbody`
+    );
+
+    const countEl = document.getElementById(
+      `count${engine}`
+    );
+
+    const query = searchEl.value.toLowerCase();
+
+    let data = [...(allData[engine] || [])];
+
+    if (query) {
+
+      data = data.filter(p => {
+
+        const s0 = String(
+          p.symbol0 || p.token0Symbol || ''
+        ).toLowerCase();
+
+        const s1 = String(
+          p.symbol1 || p.token1Symbol || ''
+        ).toLowerCase();
+
+        const dex = String(
+          p.dexName || p.dex || ''
+        ).toLowerCase();
+
+        const address = String(
+          p.address || ''
+        ).toLowerCase();
+
+        return (
+          s0.includes(query) ||
+          s1.includes(query) ||
+          dex.includes(query) ||
+          address.includes(query)
+        );
+
+      });
+
+    }
+
+    countEl.innerText = `${data.length} pools`;
+
+    if (data.length === 0) {
+
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" class="no-results">
+            No pools found
+          </td>
+        </tr>
+      `;
+
+      return;
+
+    }
+
+    data.sort((a, b) => {
+
+      const pairA =
+        `${a.symbol0 || a.token0Symbol || ''}/` +
+        `${a.symbol1 || a.token1Symbol || ''}`;
+
+      const pairB =
+        `${b.symbol0 || b.token0Symbol || ''}/` +
+        `${b.symbol1 || b.token1Symbol || ''}`;
+
+      return pairA.localeCompare(pairB);
+
+    });
+
+    tbody.innerHTML = data.map(p => {
+
+      const sym0 = String(
+        p.symbol0 || p.token0Symbol || '?'
+      );
+
+      const sym1 = String(
+        p.symbol1 || p.token1Symbol || '?'
+      );
+
+      const dex = String(
+        p.dexName || p.dex || 'UNK'
+      );
+
+      const address = String(p.address || '');
+
+      const key = `${sym0}-${sym1}-${address}`;
+
+      const oldPrice = lastPrices[engine].get(key);
+
+      // BASE MATCH: USDC price from engine.
+      const newPrice = Number(
+        p.priceInUSDC ??
+        p.priceUSDC ??
+        p.price ??
+        0
+      );
+
+      let priceClass = 'price';
+
+      if (oldPrice !== undefined) {
+
+        priceClass +=
+          newPrice > oldPrice
+            ? ' up'
+            : newPrice < oldPrice
+              ? ' down'
+              : '';
+
+      }
+
+      lastPrices[engine].set(key, newPrice);
+
+      const ts = normalizeTimestamp(
+        p.lastUpdated ||
+        p.lastUpdatedAt ||
+        p.updatedAt
+      ) || Date.now();
+
+      const ago = timeAgo(ts);
+
+      let tClass = 'time fresh';
+
+      const age = Date.now() - ts;
+
+      if (age > 60000) tClass = 'time stale';
+
+      if (age > 300000) tClass = 'time old';
+
+      const iso =
+        p.lastUpdatedISO ||
+        new Date(ts).toLocaleTimeString();
+
+      return `
+        <tr>
+
+          <td>
+            <span class="dex">
+              ${escapeHtml(dex)}
+            </span>
+          </td>
+
+          <td class="pair">
+            ${escapeHtml(sym0)}/${escapeHtml(sym1)}
+          </td>
+
+          <td class="${priceClass}">
+            ${newPrice
+              ? escapeHtml(newPrice.toFixed(6)) + ' USDC'
+              : '0'}
+          </td>
+
+          <td
+            class="${tClass}"
+            title="${escapeHtml(iso)} Block:${escapeHtml(p.lastUpdatedBlock || p.block || '')}"
+          >
+            ${escapeHtml(ago)}
+          </td>
+
+          <td class="addr">
+            ${escapeHtml(shortenAddress(address))}
+          </td>
+
+        </tr>
+      `;
+
+    }).join('');
+
+    updatedEl.innerText =
+      `Last update: ${formatTime()} | Base USDC`;
+
+  }
+
+  // =====================================================
+  // 7. INDIVIDUAL SWAP LOG DETAILS
+  // =====================================================
+
+  function getSwapLogDisplay(log) {
+
+    const engine = normalizeEngineId(
+      log.engineId ?? log.engine
+    );
+
+    const engineName =
+      engine === 1
+        ? 'Engine 1'
+        : engine === 2
+          ? 'Engine 2'
+          : 'Unknown';
+
+    const eventName =
+      log.eventName ||
+      log.event ||
+      log.name ||
+      log.action ||
+      'Swap';
+
+    const pool =
+      log.address ||
+      log.pool ||
+      log.poolAddress ||
+      log.poolId ||
+      '';
+
+    const block =
+      log.blockNumber ??
+      log.block ??
+      '-';
+
+    const txHash =
+      log.transactionHash ||
+      log.txHash ||
+      log.hash ||
+      '';
+
+    const timestamp =
+      normalizeTimestamp(
+        log.timestampISO ||
+        log.timestamp ||
+        log.time
+      );
+
+    const time = timestamp
+      ? new Date(timestamp).toLocaleString()
+      : '-';
+
+    // Include decoded event arguments when supplied.
+    const args =
+      log.args &&
+      typeof log.args === 'object' &&
+      !Array.isArray(log.args)
+        ? log.args
+        : {};
+
+    const source = {
+      ...log,
+      ...args
+    };
+
+    const excluded = new Set([
+
+      'type',
+      'engine',
+      'engineId',
+      'chain',
+      'network',
+      'chainId',
+      'timestamp',
+      'timestampISO',
+      'time',
+      'address',
+      'pool',
+      'poolAddress',
+      'poolId',
+      'blockNumber',
+      'block',
+      'transactionHash',
+      'txHash',
+      'hash',
+      'eventName',
+      'event',
+      'name',
+      'action',
+      'args',
+      'logIndex'
+
+    ]);
+
+    const details = Object.entries(source)
+
+      .filter(([key, value]) => {
+
+        if (excluded.has(key)) return false;
+
+        if (value == null) return false;
+
+        if (typeof value === 'object') return false;
+
+        return true;
+
+      })
+
+      .slice(0, 8)
+
+      .map(([key, value]) => ({
+        key,
+        value: formatLogValue(value)
+      }));
+
+    return {
+
+      engine,
+      engineName,
+      eventName: String(eventName),
+      pool: String(pool),
+      block: String(block),
+      txHash: String(txHash),
+      timestamp,
+      time,
+      details
+
+    };
+
+  }
+
+  // =====================================================
+  // 8. LATEST INDIVIDUAL SWAP LOG
+  // =====================================================
+
+  function renderLatestSwapLog(log) {
+
+    if (!log) {
+
+      els.latestSwapLog.innerHTML = `
+        <div class="latest-log-empty">
+          No individual swap log received yet.
+        </div>
+      `;
+
+      els.latestLogStatus.innerText =
+        'Waiting for individual swap events...';
+
+      return;
+
+    }
+
+    const info = getSwapLogDisplay(log);
+
+    const engineClass =
+      info.engine === 1
+        ? 'log-engine-1'
+        : info.engine === 2
+          ? 'log-engine-2'
+          : '';
+
+    const txLink =
+      /^0x[a-fA-F0-9]{64}$/.test(info.txHash)
+        ? `
+          <a
+            class="log-tx"
+            href="https://basescan.org/tx/${encodeURIComponent(info.txHash)}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ${escapeHtml(shortenAddress(info.txHash))}
+          </a>
+        `
+        : escapeHtml(info.txHash || '-');
+
+    const detailHtml = info.details.length
+
+      ? info.details.map(item => `
+          <span>
+            <b>${escapeHtml(item.key)}:</b>
+            ${escapeHtml(item.value)}
+          </span>
+        `).join(' &nbsp; | &nbsp; ')
+
+      : 'No additional decoded event fields supplied.';
+
+    els.latestSwapLog.innerHTML = `
+
+      <div class="latest-log-grid">
+
+        <div class="log-field">
+          <span>Engine</span>
+          <strong class="${engineClass}">
+            ${escapeHtml(info.engineName)}
+          </strong>
+        </div>
+
+        <div class="log-field">
+          <span>Event</span>
+          <strong>
+            ${escapeHtml(info.eventName)}
+          </strong>
+        </div>
+
+        <div class="log-field">
+          <span>Block Number</span>
+          <strong>
+            ${escapeHtml(info.block)}
+          </strong>
+        </div>
+
+        <div class="log-field">
+          <span>Time</span>
+          <strong>
+            ${escapeHtml(info.time)}
+          </strong>
+        </div>
+
+        <div class="log-field">
+          <span>Pool Address</span>
+          <strong>
+            ${escapeHtml(shortenAddress(info.pool))}
+          </strong>
+        </div>
+
+        <div class="log-field">
+          <span>Transaction</span>
+          <strong>
+            ${txLink}
+          </strong>
+        </div>
+
+        <div class="log-field">
+          <span>Chain</span>
+          <strong>Base Mainnet</strong>
+        </div>
+
+        <div class="log-field">
+          <span>Event Type</span>
+          <strong>Individual Swap</strong>
+        </div>
+
+      </div>
+
+      <div class="log-details">
+        ${detailHtml}
+      </div>
+
+    `;
+
+    els.latestLogStatus.innerText =
+      `LIVE EVENT | ${info.engineName} | ${info.time}`;
+
+  }
+
+  // =====================================================
+  // 9. INDIVIDUAL SWAP LOG IDENTIFICATION
+  // PREVENT DUPLICATE HISTORY ENTRIES
+  // =====================================================
+
+  function getSwapLogKey(log) {
+
+    const engine = normalizeEngineId(
+      log.engineId ?? log.engine
+    );
+
+    const txHash =
+      log.transactionHash ||
+      log.txHash ||
+      log.hash ||
+      '';
+
+    const logIndex =
+      log.logIndex ??
+      log.index ??
+      '';
+
+    const block =
+      log.blockNumber ??
+      log.block ??
+      '';
+
+    const pool =
+      log.address ||
+      log.pool ||
+      log.poolAddress ||
+      '';
+
+    const event =
+      log.eventName ||
+      log.event ||
+      log.name ||
+      '';
+
+    if (txHash) {
+
+      return [
+        engine,
+        txHash,
+        logIndex,
+        pool
+      ].join('|');
+
+    }
+
+    return [
+
+      engine,
+      block,
+      logIndex,
+      pool,
+      event,
+      log.timestampISO || log.timestamp || ''
+
+    ].join('|');
+
+  }
+
+  // =====================================================
+  // 10. RECENT SWAP HISTORY RENDERING
+  // =====================================================
+
+  function renderSwapHistory() {
+
+    const logs = recentSwapLogs.slice(
+      0,
+      DISPLAY_SWAP_LOGS
+    );
+
+    els.historyCount.innerText =
+      `${recentSwapLogs.length} logs`;
+
+    if (!logs.length) {
+
+      els.historyBody.innerHTML = `
+
+        <tr>
+          <td colspan="7" class="no-results">
+            No individual swap history available.
+          </td>
+        </tr>
+
+      `;
+
+      els.historyStatus.innerText =
+        'Waiting for history...';
+
+      els.historyFooter.innerText =
+        'Recent individual events';
+
+      return;
+
+    }
+
+    els.historyBody.innerHTML = logs.map(log => {
+
+      const info = getSwapLogDisplay(log);
+
+      const engineClass =
+        info.engine === 1
+          ? 'e1'
+          : info.engine === 2
+            ? 'e2'
+            : '';
+
+      const txLink =
+        /^0x[a-fA-F0-9]{64}$/.test(info.txHash)
+
+          ? `
+            <a
+              class="history-tx"
+              href="https://basescan.org/tx/${encodeURIComponent(info.txHash)}"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              ${escapeHtml(shortenAddress(info.txHash))}
+            </a>
+          `
+
+          : escapeHtml(info.txHash || '-');
+
+      const details = info.details.length
+
+        ? info.details.map(item =>
+            `${item.key}: ${item.value}`
+          ).join(' | ')
+
+        : '-';
+
+      return `
+
+        <tr>
+
+          <td class="history-time">
+            ${escapeHtml(info.time)}
+          </td>
+
+          <td class="history-engine ${engineClass}">
+            ${escapeHtml(info.engineName)}
+          </td>
+
+          <td class="history-event">
+            ${escapeHtml(info.eventName)}
+          </td>
+
+          <td class="history-pool">
+            ${escapeHtml(shortenAddress(info.pool))}
+          </td>
+
+          <td class="history-block">
+            ${escapeHtml(info.block)}
+          </td>
+
+          <td>
+            ${txLink}
+          </td>
+
+          <td class="history-details">
+            ${escapeHtml(details)}
+          </td>
+
+        </tr>
+
+      `;
+
+    }).join('');
+
+    els.historyStatus.innerText =
+      'LIVE | Individual events';
+
+    els.historyStatus.classList.add('live');
+
+    els.historyFooter.innerText =
+      `Showing ${logs.length} of ${recentSwapLogs.length} retained individual logs`;
+
+  }
+
+  // =====================================================
+  // 11. RECEIVE EXISTING SWAP_LOG_HISTORY
+  // FROM BASESERVER.JS
+  // =====================================================
+
+  function setSwapLogHistory(logs) {
+
+    if (!Array.isArray(logs)) return;
+
+    const seen = new Set();
+
+    recentSwapLogs = logs
+
+      .filter(log => {
+
+        if (!log || typeof log !== 'object') return false;
+
+        const key = getSwapLogKey(log);
+
+        if (seen.has(key)) return false;
+
+        seen.add(key);
+
+        return true;
+
+      })
+
+      .slice(0, MAX_RECENT_SWAP_LOGS);
+
+    latestSwapLog = recentSwapLogs[0] || null;
+
+    renderLatestSwapLog(latestSwapLog);
+
+    renderSwapHistory();
+
+  }
+
+  // =====================================================
+  // 12. RECEIVE LIVE INDIVIDUAL SWAP_LOG
+  // =====================================================
+
+  function addIndividualSwapLog(log) {
+
+    if (!log || typeof log !== 'object') return;
+
+    const key = getSwapLogKey(log);
+
+    const alreadyExists = recentSwapLogs.some(
+      existing => getSwapLogKey(existing) === key
+    );
+
+    if (alreadyExists) return;
+
+    // Newest individual event first.
+    recentSwapLogs.unshift(log);
+
+    // Retain the latest 200 individual events.
+    if (recentSwapLogs.length > MAX_RECENT_SWAP_LOGS) {
+
+      recentSwapLogs.length = MAX_RECENT_SWAP_LOGS;
+
+    }
+
+    latestSwapLog = log;
+
+    renderLatestSwapLog(latestSwapLog);
+
+    renderSwapHistory();
+
+    // Update the relevant engine block display.
+    const engine = normalizeEngineId(
+      log.engineId ?? log.engine
+    );
+
+    const block =
+      log.blockNumber ??
+      log.block;
+
+    if (block != null) {
+
+      if (engine === 1) {
+        els.e1Block.innerText = block;
+      }
+
+      if (engine === 2) {
+        els.e2Block.innerText = block;
+      }
+
+    }
+
+  }
+
+  // =====================================================
+  // 13. EXISTING POOL REFRESH
+  // =====================================================
+
+  setInterval(() => {
+
+    render(1);
+
+    render(2);
+
+  }, 1000);
+
+  searchEl.addEventListener('input', () => {
+
+    render(1);
+
+    render(2);
+
+  });
+
+  // =====================================================
+  // 14. WEBSOCKET OPEN
+  // =====================================================
+
+  ws.onopen = () => {
+
+    statusEl.innerText = 'Connected - USDC Base';
+
+    statusEl.classList.add('connected');
+
+    els.historyStatus.innerText =
+      'Connected - waiting for swap history';
+
+  };
+
+  // =====================================================
+  // 15. WEBSOCKET MESSAGE HANDLER
+  // SNAPSHOT + SWAP_LOG + SWAP_LOG_HISTORY
+  // =====================================================
+
+  ws.onmessage = (event) => {
+
+    let msg;
+
+    try {
+
+      msg = JSON.parse(event.data);
+
+    } catch (error) {
+
+      console.warn(
+        '[BASE DASHBOARD] Invalid WebSocket message:',
+        error
+      );
+
+      return;
+
+    }
+
+    // ===================================================
+    // ENGINE 1 + ENGINE 2 SNAPSHOTS
+    // ===================================================
+
+    if (
+      msg.type === 'SNAPSHOT' ||
+      msg.type === 'UPDATE'
+    ) {
+
+      const eng = normalizeEngineId(msg.engine);
+
+      if (!eng) return;
+
+      const now = Date.now();
+
+      const data = Array.isArray(msg.data)
+        ? msg.data
+        : [];
+
+      data.forEach(pool => {
+
+        if (!pool.lastUpdated) {
+          pool.lastUpdated = now;
+        }
+
+      });
+
+      allData[eng] = data;
+
+      render(eng);
+
+      if (msg.swapStats) {
+
+        updateSwapStats(
+          msg.swapStats,
+          msg.engineId || eng
+        );
+
+      }
+
+    }
+
+    // ===================================================
+    // INDIVIDUAL SWAP LOG
+    // FROM emitSwapLogSeparately()
+    // ===================================================
+
+    else if (msg.type === 'SWAP_LOG') {
+
+      addIndividualSwapLog(msg);
+
+    }
+
+    // ===================================================
+    // RECENT SWAP HISTORY
+    // FROM BASESERVER INITIAL WEBSOCKET MESSAGE
+    // ===================================================
+
+    else if (msg.type === 'SWAP_LOG_HISTORY') {
+
+      setSwapLogHistory(msg.logs);
+
+      els.historyStatus.innerText =
+        'History synchronized';
+
+      els.historyStatus.classList.add('live');
+
+    }
+
+    // ===================================================
+    // COMBINED SWAP STATISTICS
+    // ===================================================
+
+    else if (msg.type === 'SWAP_STATS') {
+
+      updateCombinedStats(msg);
+
+    }
+
+    // ===================================================
+    // UTC DAILY RESET
+    // ===================================================
+
+    else if (msg.type === 'DAILY_RESET') {
+
+      showToast(
+        `Daily reset! New day: ${msg.newDate}`
+      );
+
+      if (msg.swapStats) {
+
+        updateCombinedStats(msg.swapStats);
+
+      } else {
+
+        els.e1Today.innerText = '0';
+
+        els.e2Today.innerText = '0';
+
+        els.combToday.innerText = '0';
+
+        els.e1Last.innerText = '0';
+
+        els.e2Last.innerText = '0';
+
+      }
+
+      els.currDate.innerText = msg.newDate;
+
+    }
+
+  };
+
+  // =====================================================
+  // 16. WEBSOCKET CLOSE
+  // =====================================================
+
+  ws.onclose = () => {
+
+    statusEl.innerText = 'Disconnected';
+
+    statusEl.classList.remove('connected');
+
+    els.historyStatus.innerText =
+      'WebSocket disconnected';
+
+    els.historyStatus.classList.remove('live');
+
+  };
+
+  // =====================================================
+  // 17. WEBSOCKET ERROR
+  // =====================================================
+
+  ws.onerror = error => {
+
+    console.warn(
+      '[BASE DASHBOARD] WebSocket error:',
+      error
+    );
+
+    statusEl.innerText = 'Connection error';
+
+    statusEl.classList.remove('connected');
+
+  };
+
+  </script>
+
+</body>
+</html>

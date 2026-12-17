@@ -1,0 +1,210 @@
+[
+  {
+    "token0": "0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "VVV",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "uniswap_v3_pair": "0x1D2bdB7117a5A7D7fE4c1d95681a92e4Df13bB69"
+  },
+  {
+    "token0": "0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "VVV",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "aerodrome_v3_pair": "0x01784ef301D79e4B2DF3a21ad9a536d4cF09A5Ce"
+  },
+  {
+    "token0": "0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "VVV",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "aerodrome_v2_pair": "0x7eC6C9D993D9832Aa654593f2Dbc21303650Bc6c"
+  },
+  {
+    "token0": "0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "VVV",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "uniswap_v3_pair": "0x67A11022B7B6ed66f81233F6C8Ed6e48F7826530"
+  },
+  {
+    "token0": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "cbBTC",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "uniswap_v3_pair": "0x7AeA2E8A3843516afa07293a10Ac8E49906dabD1"
+  },
+  {
+    "token0": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "cbBTC",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "uniswap_v3_pair": "0x8c7080564B5A792A33Ef2FD473fbA6364d5495e5"
+  },
+  {
+    "token0": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "cbBTC",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "pancakeswap_v3_pair": "0xC211e1f853A898Bd1302385CCdE55f33a8C4B3f3"
+  },
+  {
+    "token0": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "cbBTC",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "pancakeswap_v3_pair": "0xd974D59e30054cf1aBedeD0C9947B0D8Baf90029"
+  },
+  {
+    "token0": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "cbBTC",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "aerodrome_v3_pair": "0x7C7420DD105E2779316423Ba3E973f434315EFA9"
+  },
+  {
+    "token0": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "cbBTC",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "aerodrome_v3_pair": "0xeC3c3755b9DED4a2960ef50C9b48C1694CE274C2"
+  },
+  {
+    "token0": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "cbBTC",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "uniswap_v3_pair": "0xfBB6Eed8e7aa03B138556eeDaF5D271A5E1e43ef"
+  },
+  {
+    "token0": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "cbBTC",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "uniswap_v3_pair": "0xeC558e484cC9f2210714E345298fdc53B253c27D"
+  },
+  {
+    "token0": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "cbBTC",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "pancakeswap_v3_pair": "0xb94b22332ABf5f89877A14Cc88f2aBC48c34B3Df"
+  },
+  {
+    "token0": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "cbBTC",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "pancakeswap_v3_pair": "0x26e263efdc91f0d3279E2Ec2Bd58A7Ca5C2fCE62"
+  },
+  {
+    "token0": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "cbBTC",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "aerodrome_v3_pair": "0x42609aA1E58C5dD7E5a012DC74118fFf975F0Eac"
+  },
+  {
+    "token0": "0xAC1Bd2486aAf3B5C0fc3Fd868558b082a531B2B4",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "TOSHI",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "uniswap_v3_pair": "0x4b0Aaf3EBb163dd45F663b38b6d93f6093EBC2d3"
+  },
+  {
+    "token0": "0x532f27101965dd16442E59d40670FaF5eBB142E4",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "BRETT",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "uniswap_v3_pair": "0xBA3F945812a83471d709BCe9C3CA699A19FB46f7"
+  },
+  {
+    "token0": "0x532f27101965dd16442E59d40670FaF5eBB142E4",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "BRETT",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "aerodrome_v3_pair": "0x4e829F8A5213c42535AB84AA40BD4aDCCE9cBa02"
+  },
+  {
+    "token0": "0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "VIRTUAL",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "uniswap_v3_pair": "0x9c087Eb773291e50CF6c6a90ef0F4500e349B903"
+  },
+  {
+    "token0": "0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "VIRTUAL",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "uniswap_v3_pair": "0x1D4daB3f27C7F656b6323C1D6Ef713b48A8f72F1"
+  },
+  {
+    "token0": "0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "VIRTUAL",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "uniswap_v2_pair": "0xE31c372a7Af875b3B5E0F3713B17ef51556da667"
+  },
+  {
+    "token0": "0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "VIRTUAL",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "aerodrome_v3_pair": "0xC200F21EfE67c7F41B81A854c26F9cdA80593065"
+  },
+  {
+    "token0": "0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "VIRTUAL",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "pancakeswap_v3_pair": "0x7CB770D0513c30e0CB45E4899e4a2CbEEd6F9830"
+  },
+  {
+    "token0": "0x3f5bF3EdAc59d650D8fDf9657a71F2f904A3a4Ee",
+    "token1": "0x4200000000000000000000000000000000000006",
+    "symbol0": "AERO",
+    "symbol1": "WETH",
+    "zeroToOne": true,
+    "aerodrome_v3_pair": "0xc85D5CB72d1aaD6f152A8decAd228AE4A59Ac9B3"
+  },
+  {
+    "token0": "0x3f5bF3EdAc59d650D8fDf9657a71F2f904A3a4Ee",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "AERO",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "aerodrome_v3_pair": "0xD0Acf293547457Fb4fE9eE32CA93e89497626816"
+  },
+  {
+    "token0": "0x3f5bF3EdAc59d650D8fDf9657a71F2f904A3a4Ee",
+    "token1": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol0": "AERO",
+    "symbol1": "USDC",
+    "zeroToOne": true,
+    "aerodrome_v3_pair": "0x422dF9aa896e883c9CDcBad309C0785b7364A1cF"
+  }
+]

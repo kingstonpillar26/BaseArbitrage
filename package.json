@@ -1,0 +1,31 @@
+{
+  "name": "base-arbiter",
+  "version": "1.0.0",
+  "description": "Base WETH/USDC/USDT arbitrage Engine1 + Engine2, fork and mainnet",
+  "type": "module",
+  "main": "main.js",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node main.js",
+    "start:fork": "node main.js",
+    "start:mainnet": "node mainBaseMainnet.js",
+    "test:clients:fork": "node clientsBaseFork.js",
+    "test:build:fork": "node buildSwapTxBaseFork.js",
+    "test:arbiter:fork": "node arbiterBase.js",
+    "test:server": "node baseserver.js",
+    "test:engine1": "node arbitrageEngineBase1.js",
+    "test:engine2": "node arbitrageEngineBase2.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "dotenv": "^16.4.7",
+    "ethers": "^6.13.5",
+    "express": "^4.21.2",
+    "undici": "^6.21.0",
+    "viem": "^2.21.0",
+    "ws": "^8.18.0"
+  }
+}
