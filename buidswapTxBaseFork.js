@@ -1,28 +1,24 @@
-
-/*
-============================================================
- buildSwapTxBaseFork.js
-============================================================
-
- BASE MAINNET FORK - WETH / USDC / USDT
- ENGINE 1 + ENGINE 2
- LOCAL ANVIL SUBMISSION
- LOCAL BASE MAINNET FORK
- EIP-1559 DYNAMIC GAS
- TELEGRAM + RECEIPT MONITORING
- ALIGNED WITH arbiterBase.js
- CONTRACT ADDRESS + ABI VALIDATION
- NINE-ARGUMENT executeArb()
- NO TITAN
- NO BUNDLE TIP
- NO MAINNET SUBMISSION
-
-============================================================
-*/
-
-// ============================================================
-// 0. IMPORTS
-// ============================================================
+// buildSwapTxBaseFork.js
+// BASE MAINNET FORK - WETH / USDC / USDT
+// ENGINE 1 + ENGINE 2
+// LOCAL ANVIL SUBMISSION - CHAIN ID 31337
+// EIP-1559 DYNAMIC GAS MIRROR MAINNET: profit 15%/20% x pool competition x gap age
+// COMPETITIVE POOL: arbiter classify by pool address registry.
+//   Builder respect arbiter poolKey even if null (unknown pool).
+//   Derivation fallback only for old opp format without poolKey field.
+// TELEGRAM + RECEIPT MONITORING
+// NO CONTRACT VALIDATION IN HOT PATH
+// NO TITAN
+// RETRY LOG OUT MIRROR MAINNET: builder emit, arbiter consume + resend,
+// contract recheck profit on retry.
+//   NO ADDITIONAL LATENCY: no RPC check, no revert decode replay.
+//   MAX 2 RETRY / 2 FLASHBLOCK:
+//     block 0 original, check 200ms -> retry 1
+//     block 1 retry 1,  check 200ms -> retry 2
+//     block 2 retry 2,  check 200ms -> stop, no retry 3
+//   MISSED_BLOCK  no receipt after first flashblock 200ms, telegram alert
+//   PROFIT_LOW    receipt revert, profit low for that block, telegram alert
+//   Success/skip  no log
 
 import {
   formatUnits,
@@ -33,27 +29,23 @@ import {
 
 import {
   sendWithBaseFork,
+  isSkipError,
   wsPublicClient,
   ARB_ABI,
-  ARB_CONTRACT_Address,
-  validateArbContractAddress
+  ARB_CONTRACT_Address
 } from './clientsBaseFork.js';
 
 import axios from 'axios';
 
 // ============================================================
-// 1. TELEGRAM CONFIGURATION
+// 1. TELEGRAM
 // ============================================================
 
-const TELEGRAM_BOT_TOKEN =
-  process.env.TELEGRAM_BOT_TOKEN;
-
-const TELEGRAM_CHAT_ID =
-  process.env.TELEGRAM_OPP_CHAT_ID;
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const TELEGRAM_CHAT_ID = process.env.TELEGRAM_OPP_CHAT_ID;
 
 // ============================================================
-// 2. BASE MAINNET TOKEN ADDRESSES
-// SAME ADDRESSES ON BASE MAINNET FORK
+// 2. BASE TOKEN ADDRESSES - SAME ON FORK
 // ============================================================
 
 const WETH_Address =
@@ -72,7 +64,7 @@ const USDT_Address =
   '0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2';
 
 // ============================================================
-// 3. TOKEN ADDRESS VALIDATION
+// 3. TOKEN ADDRESS VALIDATION - STARTUP ONLY
 // ============================================================
 
 const TOKEN_ADDRESSES = {
@@ -82,927 +74,480 @@ const TOKEN_ADDRESSES = {
 };
 
 for (const [symbol, address] of Object.entries(TOKEN_ADDRESSES)) {
-
   if (!isAddress(address)) {
-
-    throw new Error(
-      `[BASE FORK] Invalid ${symbol} address: ${address}`
-    );
-
+    throw new Error(`[BASE FORK] Invalid ${symbol} address: ${address}`);
   }
-
 }
 
 // ============================================================
 // 4. TOKEN DECIMALS
 // ============================================================
 
+const ARB_LOWER = ARB_CONTRACT_Address.toLowerCase();
+const WETH_LOWER = WETH_Address.toLowerCase();
+const USDC_LOWER = USDC_Address.toLowerCase();
+const USDT_LOWER = USDT_Address.toLowerCase();
+
 const DECIMALS = {
-
-  [WETH_Address.toLowerCase()]: 18,
-
-  [USDC_Address.toLowerCase()]: 6,
-
-  [USDT_Address.toLowerCase()]: 6
-
+  [WETH_LOWER]: 18,
+  [USDC_LOWER]: 6,
+  [USDT_LOWER]: 6
 };
 
 const SYMBOLS = {
-
-  [WETH_Address.toLowerCase()]: 'WETH',
-
-  [USDC_Address.toLowerCase()]: 'USDC',
-
-  [USDT_Address.toLowerCase()]: 'USDT'
-
+  [WETH_LOWER]: 'WETH',
+  [USDC_LOWER]: 'USDC',
+  [USDT_LOWER]: 'USDT'
 };
 
 // ============================================================
 // 5. MINIMUM PROFIT
-// PROFIT DENOMINATED IN BORROW TOKEN
-// ALIGNED WITH NO-TITAN SOLIDITY
+// WETH: 0.0003 ETH | USDC/USDT: $0.60
 // ============================================================
 
 const MIN_PROFIT = {
-
-  [WETH_Address.toLowerCase()]:
-    300_000_000_000_000n,
-
-  [USDC_Address.toLowerCase()]:
-    600_000n,
-
-  [USDT_Address.toLowerCase()]:
-    600_000n
-
+  [WETH_LOWER]: 300_000_000_000_000n,
+  [USDC_LOWER]: 600_000n,
+  [USDT_LOWER]: 600_000n
 };
 
 // ============================================================
-// 6. PROTOCOL ID VALIDATION
-// ============================================================
-
-const PROTOCOL_ID = {
-
-  AERODROME_V3: 1,
-
-  UNISWAP_V3: 2,
-
-  AERODROME_V2: 3,
-
-  UNISWAP_V2: 4,
-
-  BASESWAP_V3: 5,
-
-  BASESWAP_V2: 6,
-
-  PANCAKESWAP_V3: 7,
-
-  PANCAKESWAP_V2: 8
-
-};
-
-const MAX_UINT24 = 0xffffffn;
-
-// ============================================================
-// 7. TOKEN HELPERS
+// 6. TOKEN HELPERS
 // ============================================================
 
 function getSymbol(address) {
-
   return SYMBOLS[address.toLowerCase()] || 'TOKEN';
-
 }
 
 function getDecimals(address) {
-
   return DECIMALS[address.toLowerCase()] ?? 18;
-
 }
 
 // ============================================================
-// 8. BIGINT VALIDATION
+// 7. BIGINT VALIDATION
 // ============================================================
 
 function toNonNegativeBigInt(value, label) {
-
   let result;
-
   try {
-
     result = BigInt(value);
-
   } catch {
-
-    throw new Error(
-      `[BASE FORK] Invalid ${label}: ${value}`
-    );
-
+    throw new Error(`[BASE FORK] Invalid ${label}: ${value}`);
   }
-
   if (result < 0n) {
-
-    throw new Error(
-      `[BASE FORK] Negative ${label} is not allowed`
-    );
-
+    throw new Error(`[BASE FORK] Negative ${label} is not allowed`);
   }
-
   return result;
-
 }
 
 // ============================================================
-// 9. CONTRACT LOG DECODING
-// NO TITAN EVENTS
+// 7.5 DYNAMIC BID CONTEXT - MIRROR MAINNET EXACT
+// ============================================================
+
+function deriveBidContext(opp, borrowLower, expectedProfitWei) {
+  const ethPriceUsd =
+    opp.ethPriceUsd ?? opp.ethPrice ?? opp.wethPriceUsd ?? undefined;
+
+  let profitUsd = opp.profitUsd ?? opp.expectedProfitUsd ?? undefined;
+
+  if (profitUsd == null) {
+    if (borrowLower === USDC_LOWER || borrowLower === USDT_LOWER) {
+      profitUsd = Number(expectedProfitWei) / 1e6;
+    } else if (borrowLower === WETH_LOWER && Number.isFinite(ethPriceUsd)) {
+      profitUsd = (Number(expectedProfitWei) / 1e18) * ethPriceUsd;
+    }
+  }
+
+  const arbiterClassified = Object.hasOwn(opp, 'poolKey');
+  let poolKey = opp.poolKey ?? undefined;
+
+  if (!poolKey && !arbiterClassified && opp.pair) {
+    poolKey = opp.pair;
+    if (poolKey === 'WETH/USDC' && opp.poolTier) {
+      poolKey = `WETH/USDC-${opp.poolTier}`;
+    } else if (poolKey === 'WETH/USDC' && opp.isMajorPool != null) {
+      poolKey = opp.isMajorPool ? 'WETH/USDC-major' : 'WETH/USDC-minor';
+    }
+  }
+
+  if (!poolKey && !arbiterClassified && opp.route?.[0]) {
+    const a = getSymbol(opp.route[0].tokenIn);
+    const b = getSymbol(opp.route[0].tokenOut);
+    if (a !== 'TOKEN' && b !== 'TOKEN') {
+      const pair = [a, b].sort().join('/');
+      poolKey = pair === 'USDC/WETH' ? 'WETH/USDC-major'
+        : pair === 'USDC/USDT' ? 'USDC/USDT'
+        : `${a}/${b}`;
+      if (poolKey === 'WETH/USDC-major' && opp.isMajorPool === false) {
+        poolKey = 'WETH/USDC-minor';
+      }
+    }
+  }
+
+  const gapAgeMs =
+    opp.gapAgeMs ??
+    (opp.firstSeenAt != null ? Date.now() - opp.firstSeenAt
+      : opp.detectedAt != null ? Date.now() - opp.detectedAt
+      : opp.gapFirstSeenAt != null ? Date.now() - opp.gapFirstSeenAt
+      : undefined);
+
+  return {
+    profitUsd: Number.isFinite(profitUsd) ? profitUsd : undefined,
+    ethPriceUsd: Number.isFinite(ethPriceUsd) ? ethPriceUsd : undefined,
+    poolKey,
+    gapAgeMs: Number.isFinite(gapAgeMs) && gapAgeMs >= 0 ? gapAgeMs : undefined
+  };
+}
+
+// ============================================================
+// 8. CONTRACT LOG DECODING
 // ============================================================
 
 function decodeLogs(receipt) {
-
   return receipt.logs
-
-    .filter(
-
-      log =>
-
-        log.address.toLowerCase() ===
-        ARB_CONTRACT_Address.toLowerCase()
-
-    )
-
+    .filter(log => log.address.toLowerCase() === ARB_LOWER)
     .map(log => {
-
       try {
-
         return decodeEventLog({
-
           abi: ARB_ABI,
-
           data: log.data,
-
           topics: log.topics
-
         });
-
       } catch {
-
         return null;
-
       }
-
     })
-
     .filter(Boolean);
-
 }
 
 // ============================================================
-// 10. TELEGRAM SENDER
-// NON-BLOCKING
+// 9. TELEGRAM SENDER - NON-BLOCKING
 // ============================================================
 
 function tgSend(message) {
-
-  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
-    return;
-  }
-
+  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) return;
   setImmediate(() => {
-
     axios.post(
-
       `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
-
-      {
-
-        chat_id: TELEGRAM_CHAT_ID,
-
-        text: message,
-
-        parse_mode: 'Markdown'
-
-      },
-
-      {
-
-        timeout: 4000
-
-      }
-
+      { chat_id: TELEGRAM_CHAT_ID, text: message, parse_mode: 'Markdown' },
+      { timeout: 4000 }
     ).catch(() => {});
-
   });
-
 }
 
 // ============================================================
-// 11. MAIN BUILD + SUBMISSION
-// LOCAL BASE FORK ONLY
+// 10. MAIN BUILD + SUBMISSION
+// onRetryLog: arbiter callback consume retry log, mirror mainnet.
 // ============================================================
 
 export async function buildSwapTxBaseFork(
-
   opp,
-
   engineId = 1,
-
   lastBlockNumber,
-
-  cachedGasPrice
-
+  cachedGasPrice,
+  onRetryLog
 ) {
 
-  // ==========================================================
-  // A. OPPORTUNITY VALIDATION
-  // ==========================================================
+  // RETRY LOG EMIT: full opp inside, arbiter resend without rebuild.
+  // Reason only MISSED_BLOCK or PROFIT_LOW. Max 2 retry / 2 block.
+  const emitRetryLog = (reason, txHash, receipt) => {
+    const retryCount = opp?.retryCount ?? 0;
 
-  if (
-    !opp ||
-    !Array.isArray(opp.route) ||
-    !opp.route.length
-  ) {
-
-    throw new Error(
-      '[BASE FORK] opp.route empty'
-    );
-
-  }
-
-  if (engineId !== 1 && engineId !== 2) {
-
-    throw new Error(
-      '[BASE FORK] Invalid engine ID'
-    );
-
-  }
-
-  if (!opp.borrowToken) {
-
-    throw new Error(
-      '[BASE FORK] borrowToken missing'
-    );
-
-  }
-
-  if (
-    opp.inputAmount == null ||
-    opp.profitWei == null
-  ) {
-
-    throw new Error(
-      '[BASE FORK] inputAmount/profitWei missing'
-    );
-
-  }
-
-  // ==========================================================
-  // B. BORROW TOKEN VALIDATION
-  // ACCEPTS adaptOpp() OUTPUT
-  // ==========================================================
-
-  const borrowAsset = opp.borrowToken;
-
-  if (!isAddress(borrowAsset)) {
-
-    throw new Error(
-      `[BASE FORK] Invalid borrow token address: ${borrowAsset}`
-    );
-
-  }
-
-  const borrowLower =
-    borrowAsset.toLowerCase();
-
-  if (!Object.hasOwn(DECIMALS, borrowLower)) {
-
-    throw new Error(
-      `[BASE FORK] Unsupported borrow asset: ${borrowAsset}`
-    );
-
-  }
-
-  const decimals =
-    getDecimals(borrowAsset);
-
-  const symbol =
-    getSymbol(borrowAsset);
-
-  // ==========================================================
-  // C. AMOUNT VALIDATION
-  // ==========================================================
-
-  const borrowAmountWei =
-    toNonNegativeBigInt(
-      opp.inputAmount,
-      'inputAmount'
-    );
-
-  const expectedProfitWei =
-    toNonNegativeBigInt(
-      opp.profitWei,
-      'profitWei'
-    );
-
-  if (borrowAmountWei <= 0n) {
-
-    throw new Error(
-      '[BASE FORK] Invalid borrow amount'
-    );
-
-  }
-
-  if (expectedProfitWei <= 0n) {
-
-    throw new Error(
-      '[BASE FORK] Invalid expected profit'
-    );
-
-  }
-
-  const minProfitWei =
-    MIN_PROFIT[borrowLower];
-
-  // ==========================================================
-  // D. MINIMUM PROFIT PROTECTION
-  // ==========================================================
-
-  if (expectedProfitWei < minProfitWei) {
-
-    throw new Error(
-
-      `[BASE FORK] Profit too low: ` +
-
-      `${formatUnits(expectedProfitWei, decimals)} ${symbol}`
-
-    );
-
-  }
-
-  // ==========================================================
-  // E. SPREAD CALCULATION
-  // ==========================================================
-
-  const spread =
-
-    opp.spread != null
-
-      ? Number(opp.spread)
-
-      : Number(
-
-          expectedProfitWei * 10000n /
-          borrowAmountWei
-
-        ) / 10000;
-
-  if (!Number.isFinite(spread) || spread < 0) {
-
-    throw new Error(
-      '[BASE FORK] Invalid arbitrage spread'
-    );
-
-  }
-
-  // ==========================================================
-  // F. ROUTE STRUCTURE VALIDATION
-  // ALIGNED WITH adaptOpp()
-  // ==========================================================
-
-  for (let i = 0; i < opp.route.length; i++) {
-
-    const hop = opp.route[i];
-
-    if (!hop || typeof hop !== 'object') {
-
-      throw new Error(
-        `[BASE FORK] Invalid route entry at index ${i}`
+    if (retryCount >= 2) {
+      console.log(
+        `[BASE FORK E${engineId}] RETRY_LIMIT ${reason} | retry=${retryCount} | tx=${txHash}`
       );
-
+      return;
     }
 
-    if (!isAddress(hop.pool)) {
-
-      throw new Error(
-        `[BASE FORK] Invalid pool address at route ${i}`
-      );
-
-    }
-
-    if (!isAddress(hop.tokenIn)) {
-
-      throw new Error(
-        `[BASE FORK] Invalid tokenIn at route ${i}`
-      );
-
-    }
-
-    if (!isAddress(hop.tokenOut)) {
-
-      throw new Error(
-        `[BASE FORK] Invalid tokenOut at route ${i}`
-      );
-
-    }
-
-    // --------------------------------------------------------
-    // PROTOCOL ID
-    // --------------------------------------------------------
-
-    if (hop.protocolId == null) {
-
-      throw new Error(
-        `[BASE FORK] Missing protocolId at route ${i}`
-      );
-
-    }
-
-    const pid =
-      toNonNegativeBigInt(
-        hop.protocolId,
-        `protocolId at route ${i}`
-      );
-
-    if (pid < 1n || pid > 8n) {
-
-      throw new Error(
-        `[BASE FORK] Unsupported protocolId at route ${i}: ${pid}`
-      );
-
-    }
-
-    // --------------------------------------------------------
-    // STABLE FLAG
-    // --------------------------------------------------------
-
-    if (
-      hop.stable != null &&
-      typeof hop.stable !== 'boolean'
-    ) {
-
-      throw new Error(
-        `[BASE FORK] Invalid stable flag at route ${i}`
-      );
-
-    }
-
-    // --------------------------------------------------------
-    // CONSECUTIVE TOKEN CONNECTION
-    // --------------------------------------------------------
-
-    if (
-
-      i > 0 &&
-
-      opp.route[i - 1].tokenOut.toLowerCase() !==
-      hop.tokenIn.toLowerCase()
-
-    ) {
-
-      throw new Error(
-
-        `[BASE FORK] Broken token connection ` +
-        `between hops ${i - 1} and ${i}`
-
-      );
-
-    }
-
-  }
-
-  // ==========================================================
-  // G. CLOSED ROUTE VALIDATION
-  // BORROW TOKEN MUST BE FIRST AND LAST
-  // ==========================================================
-
-  if (
-
-    opp.route[0].tokenIn.toLowerCase() !==
-    borrowLower
-
-  ) {
-
-    throw new Error(
-      '[BASE FORK] Route does not start with borrow token'
+    const retryLog = {
+      type: 'RETRY_LOG',
+      reason,
+      signature: opp?.signature ?? null,
+      engineId,
+      block: lastBlockNumber ?? opp?.block ?? null,
+      txHash: txHash ?? null,
+      receiptBlock: receipt?.blockNumber ?? null,
+      retryCount,
+      opp
+    };
+    console.log(
+      `[BASE FORK E${engineId}] RETRY_LOG ${reason} | block=${retryLog.block} | retry=${retryCount} | tx=${txHash}`
     );
-
-  }
-
-  const lastHop =
-    opp.route[opp.route.length - 1];
-
-  if (
-
-    lastHop.tokenOut.toLowerCase() !==
-    borrowLower
-
-  ) {
-
-    throw new Error(
-      '[BASE FORK] Route does not return to borrow token'
-    );
-
-  }
-
-  // ==========================================================
-  // H. DYNAMIC GAS LIMIT
-  // DIRECT = UP TO 2 HOPS
-  // TRIANGULAR = 3 HOPS
-  // ==========================================================
-
-  const gasLimit =
-
-    opp.route.length <= 2
-
-      ? 280000n
-
-      : 420000n;
-
-  // ==========================================================
-  // I. ROUTE ARRAYS
-  // ==========================================================
-
-  const pools =
-    opp.route.map(r => r.pool);
-
-  const protocolIds =
-    opp.route.map((r, i) => {
-
-      const pid = toNonNegativeBigInt(
-        r.protocolId,
-        `protocolId at route ${i}`
-      );
-
-      if (pid < 1n || pid > 8n) {
-
-        throw new Error(
-          `[BASE FORK] Invalid protocol ID: ${pid}`
-        );
-
-      }
-
-      return pid;
-
-    });
-
-  const tokenIns =
-    opp.route.map(r => r.tokenIn);
-
-  const tokenOuts =
-    opp.route.map(r => r.tokenOut);
-
-  // ----------------------------------------------------------
-  // FEES - UINT24
-  // ----------------------------------------------------------
-
-  const fees =
-    opp.route.map((r, i) => {
-
-      const fee = toNonNegativeBigInt(
-        r.fee ?? 0,
-        `fee at route ${i}`
-      );
-
-      if (fee > MAX_UINT24) {
-
-        throw new Error(
-          `[BASE FORK] Fee exceeds uint24 at route ${i}`
-        );
-
-      }
-
-      return fee;
-
-    });
-
-  // ----------------------------------------------------------
-  // STABLE FLAGS
-  // ----------------------------------------------------------
-
-  const stableFlags =
-    opp.route.map(r => r.stable ?? false);
-
-  // ----------------------------------------------------------
-  // MINIMUM OUTPUTS
-  // ----------------------------------------------------------
-
-  const minOuts =
-    opp.route.map((r, i) => {
-
-      return toNonNegativeBigInt(
-
-        r.amountOutMin ?? r.minOut ?? 0,
-
-        `amountOutMin at route ${i}`
-
-      );
-
-    });
-
-  // ----------------------------------------------------------
-  // DEX PATH
-  // ----------------------------------------------------------
-
-  const dexPath =
-    opp.route
-
-      .map(r => r.dex || 'Unknown')
-
-      .join(' -> ');
-
-  // ==========================================================
-  // J. CONTRACT VALIDATION
-  // LOCAL FORK CHAIN ID + BYTECODE + ADDRESS + ABI
-  // ==========================================================
-
-  await validateArbContractAddress();
-
-  // ==========================================================
-  // K. ABI ENCODING
-  // NO-TITAN executeArb()
-  // EXACTLY 9 ARGUMENTS
-  // ==========================================================
-
-  const data = encodeFunctionData({
-
-    abi: ARB_ABI,
-
-    functionName: 'executeArb',
-
-    args: [
-
-      borrowAsset,
-
-      borrowAmountWei,
-
-      pools,
-
-      protocolIds,
-
-      tokenIns,
-
-      tokenOuts,
-
-      fees,
-
-      stableFlags,
-
-      minOuts
-
-    ]
-
-  });
-
-  if (
-
-    !data ||
-
-    data === '0x' ||
-
-    data.length < 10
-
-  ) {
-
-    throw new Error(
-      '[BASE FORK] Invalid or empty executeArb calldata'
-    );
-
-  }
-
-  // ==========================================================
-  // L. TRANSACTION REQUEST
-  // DESTINATION = LOCAL FORK CONTRACT
-  // ==========================================================
-
-  const request = {
-
-    to: ARB_CONTRACT_Address,
-
-    data,
-
-    gas: gasLimit,
-
-    value: 0n,
-
-    profitWei: expectedProfitWei
-
+    try { onRetryLog?.(retryLog); } catch {}
   };
 
-  // ==========================================================
-  // M. LOCAL ANVIL SUBMISSION
-  // NO BASE SEQUENCER
-  // ==========================================================
+  // A. OPPORTUNITY VALIDATION
+  if (!opp || !Array.isArray(opp.route) || !opp.route.length) {
+    throw new Error('[BASE FORK] opp.route empty');
+  }
+  if (engineId !== 1 && engineId !== 2) {
+    throw new Error('[BASE FORK] Invalid engine ID');
+  }
+  if (!opp.borrowToken) {
+    throw new Error('[BASE FORK] borrowToken missing');
+  }
+  if (opp.inputAmount == null || opp.profitWei == null) {
+    throw new Error('[BASE FORK] inputAmount/profitWei missing');
+  }
 
-  const txHash = await sendWithBaseFork(
+  // B. BORROW TOKEN VALIDATION
+  const borrowAsset = opp.borrowToken;
+  if (!isAddress(borrowAsset)) {
+    throw new Error(`[BASE FORK] Invalid borrow token address: ${borrowAsset}`);
+  }
+  const borrowLower = borrowAsset.toLowerCase();
+  if (!Object.hasOwn(DECIMALS, borrowLower)) {
+    throw new Error(`[BASE FORK] Unsupported borrow asset: ${borrowAsset}`);
+  }
+  const decimals = getDecimals(borrowAsset);
+  const symbol = getSymbol(borrowAsset);
 
-    request,
+  // C. AMOUNT VALIDATION
+  const borrowAmountWei = toNonNegativeBigInt(opp.inputAmount, 'inputAmount');
+  const expectedProfitWei = toNonNegativeBigInt(opp.profitWei, 'profitWei');
+  if (borrowAmountWei <= 0n) throw new Error('[BASE FORK] Invalid borrow amount');
+  if (expectedProfitWei <= 0n) throw new Error('[BASE FORK] Invalid expected profit');
 
-    engineId,
+  // D. MINIMUM PROFIT PROTECTION
+  const minProfitWei = MIN_PROFIT[borrowLower];
+  if (expectedProfitWei < minProfitWei) {
+    throw new Error(
+      `[BASE FORK] Profit too low: ${formatUnits(expectedProfitWei, decimals)} ${symbol}`
+    );
+  }
 
-    lastBlockNumber ?? opp.block
+  // E. SPREAD CALCULATION
+  const spread =
+    opp.spread != null
+      ? Number(opp.spread)
+      : Number(expectedProfitWei * 10000n / borrowAmountWei) / 10000;
+  if (!Number.isFinite(spread) || spread < 0) {
+    throw new Error('[BASE FORK] Invalid arbitrage spread');
+  }
 
-  );
+  // F + H. ROUTE VALIDATION + ARRAYS IN ONE PASS
+  const routeLen = opp.route.length;
+  const pools = new Array(routeLen);
+  const protocolIds = new Array(routeLen);
+  const tokenIns = new Array(routeLen);
+  const tokenOuts = new Array(routeLen);
+  const fees = new Array(routeLen);
+  const stableFlags = new Array(routeLen);
+  const minOuts = new Array(routeLen);
+  const dexNames = new Array(routeLen);
+
+  let prevTokenOutLower = null;
+
+  for (let i = 0; i < routeLen; i++) {
+    const hop = opp.route[i];
+    if (!hop || typeof hop !== 'object') {
+      throw new Error(`[BASE FORK] Invalid route entry at index ${i}`);
+    }
+    if (!isAddress(hop.pool)) throw new Error(`[BASE FORK] Invalid pool address at route ${i}`);
+    if (!isAddress(hop.tokenIn)) throw new Error(`[BASE FORK] Invalid tokenIn at route ${i}`);
+    if (!isAddress(hop.tokenOut)) throw new Error(`[BASE FORK] Invalid tokenOut at route ${i}`);
+    if (hop.protocolId == null) throw new Error(`[BASE FORK] Missing protocolId at route ${i}`);
+    if (hop.stable != null && typeof hop.stable !== 'boolean') {
+      throw new Error(`[BASE FORK] Invalid stable flag at route ${i}`);
+    }
+
+    const tokenInLower = hop.tokenIn.toLowerCase();
+    if (i > 0 && prevTokenOutLower !== tokenInLower) {
+      throw new Error(`[BASE FORK] Broken token connection between hops ${i - 1} and ${i}`);
+    }
+    prevTokenOutLower = hop.tokenOut.toLowerCase();
+
+    pools[i] = hop.pool;
+    protocolIds[i] = toNonNegativeBigInt(hop.protocolId, `protocolId at route ${i}`);
+    tokenIns[i] = hop.tokenIn;
+    tokenOuts[i] = hop.tokenOut;
+    fees[i] = toNonNegativeBigInt(hop.fee ?? 0, `fee at route ${i}`);
+    stableFlags[i] = hop.stable ?? false;
+    const rawMinOut = toNonNegativeBigInt(
+      hop.amountOutMin ?? hop.minOut ?? 0,
+      `amountOutMin at route ${i}`
+    );
+    minOuts[i] = rawMinOut === 0n ? 0n : (rawMinOut * 99n) / 100n;
+    dexNames[i] = hop.dex || 'Unknown';
+  }
+
+  const dexPath = dexNames.join(' -> ');
+
+  // G. DYNAMIC GAS LIMIT - SAME AS MAINNET
+  const gasLimit = routeLen <= 2 ? 380000n : 520000n;
+
+  // I. ABI ENCODING - NO VALIDATION, NO RPC HERE
+  const data = encodeFunctionData({
+    abi: ARB_ABI,
+    functionName: 'executeArb',
+    args: [
+      borrowAsset,
+      borrowAmountWei,
+      pools,
+      protocolIds,
+      tokenIns,
+      tokenOuts,
+      fees,
+      stableFlags,
+      minOuts
+    ]
+  });
+
+  if (!data || data === '0x' || data.length < 10) {
+    throw new Error('[BASE FORK] Invalid or empty executeArb calldata');
+  }
+
+  // J. TRANSACTION REQUEST + DYNAMIC BID CONTEXT
+  const bidContext = deriveBidContext(opp, borrowLower, expectedProfitWei);
+
+  const request = {
+    to: ARB_CONTRACT_Address,
+    data,
+    gas: gasLimit,
+    value: 0n,
+    profitWei: expectedProfitWei,
+    profitUsd: bidContext.profitUsd,
+    ethPriceUsd: bidContext.ethPriceUsd,
+    poolKey: bidContext.poolKey,
+    gapAgeMs: bidContext.gapAgeMs
+  };
+
+  // K. LOCAL ANVIL SUBMISSION
+  // SKIP = normal return, no retry log
+  let txHash;
+  try {
+    txHash = await sendWithBaseFork(
+      request,
+      engineId,
+      lastBlockNumber ?? opp.block
+    );
+  } catch (e) {
+    if (isSkipError(e)) {
+      console.log(
+        `[BASE FORK E${engineId}] SKIP | Profit=${bidContext.profitUsd != null ? '$' + bidContext.profitUsd.toFixed(2) : 'N/A'} | Pool=${bidContext.poolKey ?? 'N/A'} | ${dexPath}`
+      );
+      return {
+        hash: null,
+        txHash: null,
+        success: false,
+        skipped: true,
+        network: 'BASE_FORK',
+        chainId: 31337,
+        engineId,
+        borrowAsset,
+        expectedProfitWei,
+        gasLimit,
+        ...bidContext
+      };
+    }
+    throw e;
+  }
 
   if (!txHash) return null;
 
-  // ==========================================================
-  // N. TELEGRAM - LOCAL FORK SUBMITTED
-  // ==========================================================
-
-  tgSend(
-
-    `*BASE FORK SUBMITTED [E${engineId}]*\n` +
-
-    `*Network:* Local Anvil\n` +
-
-    `*Chain ID:* 8453\n` +
-
-    `*Contract:* ${ARB_CONTRACT_Address}\n` +
-
-    `*DEX:* ${dexPath}\n` +
-
-    `*Borrow:* ${formatUnits(borrowAmountWei, decimals)} ${symbol}\n` +
-
-    `*Expected:* ${formatUnits(expectedProfitWei, decimals)} ${symbol}\n` +
-
-    `*Spread:* ${(spread * 100).toFixed(2)}%\n` +
-
-    `*Gas Limit:* ${gasLimit}\n` +
-
-    `*ProtocolIds:* ${protocolIds.join(', ')}\n` +
-
-    `*Pools:*\n${pools.join('\n')}\n` +
-
-    `*Tx Hash:* ${txHash}`
-
-  );
-
-  // ==========================================================
-  // O. RECEIPT MONITORING
-  // LOCAL FORK WEBSOCKET
-  // ==========================================================
-
+  // L + M. TELEGRAM + RECEIPT - BACKGROUND, 0ms BLOCK
   setImmediate(() => {
+    tgSend(
+      `*BASE FORK SENT [E${engineId}]*\n` +
+      `*Network:* Local Anvil\n` +
+      `*Contract:* ${ARB_CONTRACT_Address}\n` +
+      `*DEX:* ${dexPath}\n` +
+      `*Borrow:* ${formatUnits(borrowAmountWei, decimals)} ${symbol}\n` +
+      `*Expected:* ${formatUnits(expectedProfitWei, decimals)} ${symbol}` +
+      `${bidContext.profitUsd != null ? ` ($${bidContext.profitUsd.toFixed(2)})` : ''}\n` +
+      `*Pool:* ${bidContext.poolKey ?? 'N/A'} | *GapAge:* ${bidContext.gapAgeMs ?? 'N/A'}ms\n` +
+      `*Spread:* ${(spread * 100).toFixed(2)}%\n` +
+      `*Gas Limit:* ${gasLimit}\n` +
+      `*ProtocolIds:* ${protocolIds.join(', ')}\n` +
+      `*Pools:*\n${pools.join('\n')}\n` +
+      `*Tx Hash:* ${txHash}`
+    );
+
+    let settled = false;
+
+    // MISSED_BLOCK: check after first block 200ms, no RPC.
+    // Emit log first for arbiter, telegram after, no latency join.
+    setTimeout(() => {
+      if (settled) return;
+      emitRetryLog('MISSED_BLOCK', txHash, null);
+      tgSend(
+        `*⏰ BASE FORK MISSED BLOCK E${engineId}*\n` +
+        `*Reason:* MISSED_BLOCK\n` +
+        `*Retry:* ${opp.retryCount ?? 0}/2\n` +
+        `*DEX:* ${dexPath}\n` +
+        `*Expected:* ${formatUnits(expectedProfitWei, decimals)} ${symbol}\n` +
+        `*Tx Hash:* ${txHash}`
+      );
+    }, 200);
 
     wsPublicClient.waitForTransactionReceipt({
-
       hash: txHash,
-
-      timeout: 8000
-
+      pollingInterval: 100,
+      timeout: 2000
     })
-
     .then(receipt => {
-
-      // ======================================================
-      // SUCCESSFUL TRANSACTION
-      // ======================================================
+      settled = true;
 
       if (receipt.status === 'success') {
-
-        const logs =
-          decodeLogs(receipt);
-
-        // ----------------------------------------------------
-        // PROFIT CHECKED EVENT
-        // ----------------------------------------------------
-
+        const logs = decodeLogs(receipt);
         const profitLog = logs.find(
-
-          l => l.eventName === 'ProfitChecked'
-
+          l => l.eventName === 'ProfitChecked' || l.eventName === 'ProfitCalculated'
         );
-
-        // ----------------------------------------------------
-        // PROFIT SENT EVENT
-        // ----------------------------------------------------
-
-        const profitSentLog = logs.find(
-
-          l => l.eventName === 'ProfitSent'
-
-        );
-
+        const profitSentLog = logs.find(l => l.eventName === 'ProfitSent');
         const finalProfit =
-
           profitLog?.args?.profit ??
-
-          profitSentLog?.args?.amount;
-
-        const actualProfit =
-
-          finalProfit != null
-
-            ? `${formatUnits(BigInt(finalProfit), decimals)} ${symbol}`
-
-            : 'Event data unavailable';
-
-        const swapSteps = logs.filter(
-
-          l => l.eventName === 'SwapStep'
-
-        ).length;
-
-        // ----------------------------------------------------
-        // TELEGRAM CONFIRMATION
-        // ----------------------------------------------------
+          profitLog?.args?.netProfit ??
+          profitSentLog?.args?.amount ??
+          expectedProfitWei;
 
         tgSend(
-
           `*✅ BASE FORK CONFIRMED E${engineId}*\n` +
-
-          `*Network:* Local Anvil\n` +
-
           `*DEX:* ${dexPath}\n` +
-
-          `*Borrow:* ${formatUnits(borrowAmountWei, decimals)} ${symbol}\n` +
-
-          `*Actual Profit:* ${actualProfit}\n` +
-
-          `*Swap Steps:* ${swapSteps}\n` +
-
+          `*Profit:* ${formatUnits(BigInt(finalProfit), decimals)} ${symbol}\n` +
+          `*GasUsed:* ${receipt.gasUsed}\n` +
           `*Block:* ${receipt.blockNumber}\n` +
-
           `*Tx Hash:* ${txHash}`
-
         );
-
+        return;
       }
 
-      // ======================================================
-      // REVERTED TRANSACTION
-      // ======================================================
+      // PROFIT_LOW: receipt revert = profit low that block.
+      // Emit log first, telegram after, no decode, no RPC.
+      emitRetryLog('PROFIT_LOW', txHash, receipt);
 
-      else {
-
-        tgSend(
-
-          `*❌ BASE FORK FAILED E${engineId}*\n` +
-
-          `*Network:* Local Anvil\n` +
-
-          `*DEX:* ${dexPath}\n` +
-
-          `*Borrow:* ${symbol}\n` +
-
-          `*Status:* ${receipt.status}\n` +
-
-          `*Block:* ${receipt.blockNumber}\n` +
-
-          `*Tx Hash:* ${txHash}`
-
-        );
-
-      }
-
-    })
-
-    .catch(error => {
-
-      console.warn(
-
-        `[BASE FORK E${engineId}] Receipt monitoring pending:`,
-
-        error?.shortMessage || error?.message
-
+      tgSend(
+        `*❌ BASE FORK FAILED E${engineId}*\n` +
+        `*Reason:* PROFIT_LOW\n` +
+        `*Retry:* ${opp.retryCount ?? 0}/2\n` +
+        `*DEX:* ${dexPath}\n` +
+        `*GasUsed:* ${receipt.gasUsed}\n` +
+        `*Block:* ${receipt.blockNumber}\n` +
+        `*Tx Hash:* ${txHash}`
       );
-
+    })
+    .catch(error => {
+      console.warn(
+        `[BASE FORK E${engineId}] Receipt monitor timeout:`,
+        error?.shortMessage || error?.message
+      );
     });
-
   });
 
-  // ==========================================================
-  // P. RETURN
-  // ==========================================================
-
+  // N. RETURN IMMEDIATE
   return {
-
     hash: txHash,
-
     txHash,
-
     success: true,
-
+    skipped: false,
     network: 'BASE_FORK',
-
-    chainId: 8453,
-
+    chainId: 31337,
     engineId,
-
     borrowAsset,
-
     expectedProfitWei,
-
-    gasLimit
-
+    gasLimit,
+    ...bidContext
   };
-
 }
 
-// ============================================================
-// 12. OPTIONAL BACKWARD-COMPATIBILITY EXPORT
-// ============================================================
-
-export const buildSwapTxBase =
-  buildSwapTxBaseFork;
-
-// ============================================================
-// END OF buildSwapTxBaseFork.js
-// ============================================================
+export const buildSwapTxBase = buildSwapTxBaseFork;
